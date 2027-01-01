@@ -520,7 +520,10 @@ export class ContextCompaction {
     }
     if (status === "completed") {
       const shrunk = before !== undefined && display.usage !== null && display.usage.usedTokens < before;
-      if (!shrunk && tokenComparison !== "unchanged") this.#usageBeforeCompaction.add(threadId);
+      if (!shrunk && tokenComparison !== "unchanged") {
+        this.#usageBeforeCompaction.add(threadId);
+        display.usage = null;
+      }
       this.#unsavedUsage.add(threadId);
     }
     this.#display.set(threadId, display);
