@@ -1184,7 +1184,7 @@ export interface AcpProviderOptions {
   launchProcess?: AcpConnectionOptions["launchProcess"];
   hostedPlan?: boolean | undefined;
   signInMessage: string;
-  servesModel?: ((modelId: string) => boolean) | undefined;
+  servesModel?: ((modelId: string, client?: AcpAgentClient) => boolean) | undefined;
   siblingsWork?: () => boolean;
   mcpServers?: McpServerSource | undefined;
   fitImage?: ImageFitter | null | undefined;
@@ -5072,7 +5072,7 @@ export class AcpAgentClient extends EventEmitter<ClientEvents> {
   #requireServedModel(thread: AcpThread): void {
     const model = thread.currentModelId;
     if (!model || !this.options.servesModel) return;
-    if (!this.options.servesModel(model)) {
+    if (!this.options.servesModel(model, this)) {
       throw new Error(sourceText("error.agent.endpointRemoved"));
     }
   }

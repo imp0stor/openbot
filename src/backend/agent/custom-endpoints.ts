@@ -227,9 +227,16 @@ export class CustomEndpoints {
     harness: CustomProviderHarness,
     removedModelIds: readonly string[],
     persist: () => Effect.Effect<T, EndpointChangeFailed>,
+    compatibleEdit = false,
   ) {
     return yield* this.#chain.withPermit(
       Effect.gen({ self: this }, function* () {
+        if (compatibleEdit && removedModelIds.length === 0 && this.#hooks.endpointHarness(providerId) === harness) {
+          yield* this.#hooks.stopProfileClients();
+          const persisted = yield* Effect.suspend(persist);
+          this.#hooks.modelsChanged();
+          return persisted;
+        }
         yield* this.#moveOffRemovedModels(providerId, new Set(removedModelIds));
         const from = this.#hooks.endpointHarness(providerId);
         const previous = this.#release(providerId, harness);

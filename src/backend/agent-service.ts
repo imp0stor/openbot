@@ -2266,7 +2266,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
               }
             : history;
         },
-        servesModel: (modelId) => this.#endpoints.serves(modelId, "opencode"),
+        servesModel: (modelId, client) =>
+          client !== undefined
+            ? this.#endpoints.servesClient(modelId, "opencode", this.#providers.configRevision(client))
+            : this.#endpoints.serves(modelId, "opencode"),
         codexTurnContext: new TurnContext(),
         claudeTurnContext: new TurnContext(),
         claudeCompactWindow: (agentId) =>
@@ -11189,9 +11192,10 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     harness: CustomProviderHarness,
     removedModelIds: readonly string[],
     persist: () => Effect.Effect<T, AgentLifecycleFailed>,
+    compatibleEdit = false,
   ): Effect.Effect<T, AgentLifecycleFailed> {
     return this.#endpoints
-      .update(providerId, harness, removedModelIds, () => persist().pipe(toEndpointChangeFailed))
+      .update(providerId, harness, removedModelIds, () => persist().pipe(toEndpointChangeFailed), compatibleEdit)
       .pipe(toLifecycleFailed("updateCustomProvider"));
   }
 

@@ -94,17 +94,35 @@ export function createCustomProviderChanges({
       yield* runtimeSync(() => customProviders.checkUpdate(input));
       const saved = customProviders.list().find((provider) => provider.id === input.id);
       const previous = saved?.harness;
+      const nextHarness = input.harness ?? previous ?? DEFAULT_CUSTOM_PROVIDER_HARNESS;
       const kept = new Set(input.models.map((model) => model.id));
       const removed = (saved?.models ?? []).filter((model) => !kept.has(model.id)).map((model) => model.id);
+      const savedHeaderNames = saved?.headerNames ?? [];
+      const compatibleHeaders =
+        input.headers === undefined ||
+        (input.headers.length === savedHeaderNames.length &&
+          input.headers.every((header, index) => header.value === null && header.name === savedHeaderNames[index]));
+      const compatibleEdit =
+        saved !== undefined &&
+        removed.length === 0 &&
+        saved.baseUrl === input.baseUrl &&
+        (saved.harness ?? DEFAULT_CUSTOM_PROVIDER_HARNESS) === nextHarness &&
+        input.apiKey === undefined &&
+        compatibleHeaders;
       const providers = yield* service
-        .updateCustomProvider(input.id, input.harness ?? previous ?? DEFAULT_CUSTOM_PROVIDER_HARNESS, removed, () =>
-          customProviders
-            .update(input)
-            .pipe(
-              Effect.mapError(
-                (error) => new AgentLifecycleFailed({ operation: "updateCustomProvider", cause: error.cause }),
+        .updateCustomProvider(
+          input.id,
+          nextHarness,
+          removed,
+          () =>
+            customProviders
+              .update(input)
+              .pipe(
+                Effect.mapError(
+                  (error) => new AgentLifecycleFailed({ operation: "updateCustomProvider", cause: error.cause }),
+                ),
               ),
-            ),
+          compatibleEdit,
         )
         .pipe(toProviderRuntimeFailure);
       return {
